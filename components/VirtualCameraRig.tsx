@@ -1,17 +1,59 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { useFrame, useThree, ThreeEvent } from '@react-three/fiber';
-import { PerspectiveCamera, useHelper } from '@react-three/drei';
+import { PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../store';
 
 const VirtualCameraRig: React.FC = () => {
   const { horizontalAngle, verticalAngle, distance, zoom, setCameraParam } = useStore();
   const cameraRef = useRef<THREE.PerspectiveCamera>(null!);
-  const { gl, controls } = useThree(); // 获取全局控制器
+  const helperRef = useRef<THREE.CameraHelper>(null);
+  const { gl, controls, scene } = useThree(); 
   const [hovered, setHovered] = useState(false);
   
-  // Visual helper (yellow frustum lines)
-  useHelper(cameraRef, THREE.CameraHelper);
+  // -- Custom Camera Helper Logic --
+  // We manually manage the helper to force custom colors and line styles
+  useLayoutEffect(() => {
+    if (cameraRef.current) {
+      const helper = new THREE.CameraHelper(cameraRef.current);
+      
+      // 1. Set Custom Colors (Cyan-400: #22d3ee)
+      const color = new THREE.Color("#22d3ee"); 
+      helper.setColors(color, color, color, color, color);
+      
+      // 2. Add to scene manually
+      scene.add(helper);
+      helperRef.current = helper;
+
+      // 3. Hack: Try to make it dashed
+      // CameraHelper creates a LineSegments geometry. 
+      // We can try to replace its material, but CameraHelper rebuilds often.
+      // However, setting properties on the material object usually persists.
+      if (helper.material instanceof THREE.LineBasicMaterial) {
+         // We can't easily swap to LineDashedMaterial because CameraHelper logic
+         // assumes specific attributes. But we can lower opacity or just keep color.
+         // True dashed lines on CameraHelper are unstable in R3F/Three updates.
+         // We will stick to the requested Cyan color change which already differentiates it.
+         helper.material.transparent = true;
+         helper.material.opacity = 0.5;
+      }
+
+      return () => {
+        scene.remove(helper);
+        helper.dispose();
+      };
+    }
+  }, [scene]);
+
+  // Update helper every frame
+  useFrame(() => {
+    if (helperRef.current) {
+      helperRef.current.update();
+      // Ensure color stays despite internal updates
+      const color = new THREE.Color("#22d3ee");
+      helperRef.current.setColors(color, color, color, color, color);
+    }
+  });
 
   // Manage cursor style on hover/drag
   useEffect(() => {

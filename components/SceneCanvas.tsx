@@ -4,6 +4,7 @@ import { OrbitControls, Html, Text } from '@react-three/drei';
 import { useStore } from '../store';
 import { ThemeMode } from '../types';
 import VirtualCameraRig from './VirtualCameraRig';
+import StudioLighting from './StudioLighting';
 import * as THREE from 'three';
 
 // Augment JSX.IntrinsicElements to include R3F elements
@@ -12,6 +13,7 @@ declare global {
     interface IntrinsicElements {
       ambientLight: any;
       directionalLight: any;
+      spotLight: any;
       gridHelper: any;
       mesh: any;
       boxGeometry: any;
@@ -80,8 +82,10 @@ const SceneContent: React.FC = () => {
     <>
       <color attach="background" args={[bgColor]} />
       
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[5, 10, 5]} intensity={1} castShadow />
+      <ambientLight intensity={0.2} /> {/* Lower ambient so studio lights pop */}
+      
+      {/* Replaced hardcoded Directional Light with StudioLighting System */}
+      <StudioLighting />
       
       <OrbitControls 
         makeDefault 
@@ -90,11 +94,17 @@ const SceneContent: React.FC = () => {
         maxDistance={20}
       />
 
-      {/* Ground Grid */}
-      <gridHelper args={[20, 20, gridColor, axisColor]} position={[0, -0.5, 0]} />
+      {/* Ground Grid & Shadow Catcher */}
+      <group position={[0, -0.5, 0]}>
+         <gridHelper args={[20, 20, gridColor, axisColor]} />
+         {/* Invisible plane to catch shadows on the floor */}
+         <mesh rotation={[-Math.PI/2, 0, 0]} receiveShadow>
+            <planeGeometry args={[20, 20]} />
+            <shadowMaterial opacity={0.3} />
+         </mesh>
+      </group>
 
       {/* Direction Labels on Floor */}
-      {/* Front is +Z, Back is -Z, Right is +X, Left is -X */}
       <group position={[0, -0.49, 0]}>
         <DirectionLabel text="FRONT" position={[0, 0, 3.5]} color={labelColor} />
         <DirectionLabel text="BACK" position={[0, 0, -3.5]} rotation={[-Math.PI / 2, 0, Math.PI]} color={labelColor} />
@@ -105,7 +115,7 @@ const SceneContent: React.FC = () => {
       {/* The Subject */}
       <SubjectPlaceholder theme={theme} />
 
-      {/* Helper Rings */}
+      {/* Helper Rings for Camera */}
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[4.95, 5.05, 64]} />
         <meshBasicMaterial color="#06b6d4" side={THREE.DoubleSide} transparent opacity={0.3} />
@@ -123,7 +133,7 @@ const SceneContent: React.FC = () => {
       <Html position={[0, -1, 0]} center zIndexRange={[100, 0]} style={{ pointerEvents: 'none' }}>
         <div className={`text-[10px] font-mono whitespace-nowrap px-3 py-1 rounded-full border opacity-60 flex gap-4 ${theme === ThemeMode.DARK ? 'text-white border-white/20 bg-black/20' : 'text-black border-black/20 bg-white/20'}`}>
           <span>🖱️ Drag Space: Rotate Scene</span>
-          <span>🖱️ Drag Camera: Adjust Angle</span>
+          <span>🖱️ Drag Camera/Light Ring: Adjust Angle</span>
         </div>
       </Html>
     </>

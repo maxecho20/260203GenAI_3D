@@ -1,5 +1,5 @@
 {
-  "name": "260203R—3D-GenAI-Cam",
+  "name": "3D-GenAI-Cam",
   "description": "A 3D virtual camera studio that generates professional photography prompts and AI images using Google Gemini.",
   "requestFramePermissions": []
 }
